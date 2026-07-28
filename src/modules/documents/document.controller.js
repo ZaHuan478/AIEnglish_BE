@@ -11,7 +11,7 @@ async function uploadDocument(req, res, next) {
 
 async function getDocuments(req, res, next) {
   try {
-    const documents = await documentService.getDocuments(req.query);
+    const documents = await documentService.getDocuments(req.query, req.user);
     res.json({ success: true, documents });
   } catch (error) {
     next(error);
@@ -20,7 +20,7 @@ async function getDocuments(req, res, next) {
 
 async function getDocumentById(req, res, next) {
   try {
-    const document = await documentService.getDocumentById(req.params.id);
+    const document = await documentService.getDocumentById(req.params.id, req.user);
     res.json({ success: true, document });
   } catch (error) {
     next(error);
@@ -29,7 +29,7 @@ async function getDocumentById(req, res, next) {
 
 async function updateDocument(req, res, next) {
   try {
-    const document = await documentService.updateDocument(req.params.id, req.body);
+    const document = await documentService.updateDocument(req.params.id, req.body, req.user);
     res.json({ success: true, document });
   } catch (error) {
     next(error);
@@ -38,7 +38,7 @@ async function updateDocument(req, res, next) {
 
 async function deleteDocument(req, res, next) {
   try {
-    await documentService.deleteDocument(req.params.id);
+    await documentService.deleteDocument(req.params.id, req.user);
     res.json({ success: true, message: "Document deleted successfully" });
   } catch (error) {
     next(error);

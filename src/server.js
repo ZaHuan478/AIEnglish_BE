@@ -1,8 +1,8 @@
 const app = require("./app");
 const sequelize = require("./config/database");
 const env = require("./config/env");
-
-require("./modules/models");
+const { User } = require("./modules/models");
+const { ensureInitialAdmin } = require("./modules/auth/auth.service");
 
 process.on("unhandledRejection", (error) => {
   console.error("Unhandled rejection:", error);
@@ -18,6 +18,8 @@ async function startServer() {
     console.log("Database connected successfully");
 
     await sequelize.sync({ alter: true });
+    await User.update({ role: "user" }, { where: { role: "teacher" } });
+    await ensureInitialAdmin();
     console.log("Database synchronized successfully");
   } catch (error) {
     console.warn("Database is not ready:", error.message || error.original?.code || "Connection failed");

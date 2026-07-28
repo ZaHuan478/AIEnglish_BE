@@ -19,7 +19,7 @@ async function register({ fullName, email, password }) {
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
-  const user = await User.create({ fullName, email, password: hashedPassword });
+  const user = await User.create({ fullName, email, password: hashedPassword, role: "user" });
 
   return sanitizeUser(user);
 }
@@ -69,8 +69,39 @@ async function getMe(userId) {
   return sanitizeUser(user);
 }
 
+async function ensureInitialAdmin() {
+  if (!env.ADMIN_EMAIL) {
+    return false;
+  }
+
+  let user = await User.findOne({ where: { email: env.ADMIN_EMAIL } });
+  if (!user) {
+    if (!env.ADMIN_PASSWORD) {
+      console.warn("ADMIN_EMAIL is set but ADMIN_PASSWORD is missing; initial admin was not created.");
+      return false;
+    }
+
+    user = await User.create({
+      fullName: env.ADMIN_FULL_NAME,
+      email: env.ADMIN_EMAIL,
+      password: await bcrypt.hash(env.ADMIN_PASSWORD, 10),
+      role: "admin",
+    });
+    return true;
+  }
+
+  if (user.role !== "admin" || !user.isActive) {
+    user.role = "admin";
+    user.isActive = true;
+    await user.save();
+  }
+
+  return true;
+}
+
 module.exports = {
   register,
   login,
   getMe,
+  ensureInitialAdmin,
 };

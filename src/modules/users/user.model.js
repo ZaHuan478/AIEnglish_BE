@@ -23,9 +23,19 @@ const User = sequelize.define(
       allowNull: false,
     },
     role: {
-      type: DataTypes.ENUM("admin", "teacher"),
+      // String keeps existing installations with the legacy "teacher" enum
+      // migratable when Sequelize runs sync({ alter: true }).
+      type: DataTypes.STRING,
       allowNull: false,
-      defaultValue: "teacher",
+      defaultValue: "user",
+      validate: {
+        isIn: [["admin", "user"]],
+      },
+    },
+    isActive: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
     },
   },
   {

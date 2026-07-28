@@ -81,7 +81,11 @@ async function createDocument(userId, data, file) {
   }
 }
 
-async function getDocuments(filters) {
+function buildOwnerScope(actor) {
+  return actor.role === "admin" ? {} : { uploadedBy: actor.id };
+}
+
+async function getDocuments(filters, actor) {
   const where = {};
   const filterFields = ["grade", "semester", "category", "topic", "unit", "level"];
 
@@ -100,14 +104,16 @@ async function getDocuments(filters) {
     ];
   }
 
+  Object.assign(where, buildOwnerScope(actor));
+
   return Document.findAll({
     where,
     order: [["createdAt", "DESC"]],
   });
 }
 
-async function getDocumentById(id) {
-  const document = await Document.findByPk(id);
+async function getDocumentById(id, actor) {
+  const document = await Document.findOne({ where: { id, ...buildOwnerScope(actor) } });
 
   if (!document) {
     const error = new Error("Document not found");
@@ -118,8 +124,8 @@ async function getDocumentById(id) {
   return document;
 }
 
-async function updateDocument(id, data) {
-  const document = await getDocumentById(id);
+async function updateDocument(id, data, actor) {
+  const document = await getDocumentById(id, actor);
   const allowedFields = ["title", "description", "grade", "semester", "category", "topic", "unit", "level"];
 
   allowedFields.forEach((field) => {
@@ -132,8 +138,8 @@ async function updateDocument(id, data) {
   return document;
 }
 
-async function deleteDocument(id) {
-  const document = await getDocumentById(id);
+async function deleteDocument(id, actor) {
+  const document = await getDocumentById(id, actor);
 
   if (document.storageProvider === "cloudinary" && document.cloudinaryPublicId) {
     await cloudinaryService.deleteDocument(document.cloudinaryPublicId, document.cloudinaryResourceType);
